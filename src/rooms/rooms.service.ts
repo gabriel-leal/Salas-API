@@ -31,7 +31,7 @@ export interface RoomState {
 
 @Injectable()
 export class RoomsService {
-  // Live sessions belong to this process. A restart clears players and matches.
+
   private readonly sessions = new Map<string, Session>();
   private readonly membership = new Map<string, string>();
 

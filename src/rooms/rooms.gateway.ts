@@ -51,6 +51,7 @@ export class RoomsGateway implements OnGatewayDisconnect {
     // This demo uses Socket.IO's synchronous in-memory adapter (one process).
     void client.join(this.channel(room.id));
     this.broadcast(state);
+    this.broadcastOccupancy(state);
     return state;
   }
 
@@ -60,6 +61,7 @@ export class RoomsGateway implements OnGatewayDisconnect {
     if (state) {
       void client.leave(this.channel(dto.roomId));
       this.broadcast(state);
+      this.broadcastOccupancy(state);
     }
     return { left: Boolean(state) };
   }
@@ -81,12 +83,25 @@ export class RoomsGateway implements OnGatewayDisconnect {
 
   handleDisconnect(client: Socket) {
     const state = this.rooms.leave(client.id);
-    if (state) this.broadcast(state);
+    if (state) {
+      this.broadcast(state);
+      this.broadcastOccupancy(state);
+    }
   }
 
   private broadcast(state: RoomState) {
     this.server.to(this.channel(state.id)).emit('room:updated', state);
   }
+
+  private broadcastOccupancy(state: RoomState) {
+    this.server.emit('lobby:room-occupancy', {
+      id: state.id,
+      name: state.name,
+      playerCount: state.players.length,
+      maxPlayers: state.maxPlayers,
+    });
+  }
+
   private channel(id: string) {
     return `game-room:${id}`;
   }

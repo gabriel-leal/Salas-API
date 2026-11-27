@@ -208,15 +208,28 @@
     async function refresh(selected) {
       const rooms = await send('room:list', {});
       el('rooms').replaceChildren();
+
       for (const room of rooms) {
-        const option = document.createElement('option');
-        option.value = room.id;
-        option.textContent =
-          room.name + ' (' + room.players.length + '/' + room.maxPlayers + ')';
-        el('rooms').append(option);
+        updateRoomOption({ ...room, playerCount: room.players.length });
       }
+
       if (selected) el('rooms').value = selected;
     }
+
+    function updateRoomOption({ id, name, playerCount, maxPlayers }) {
+      const select = el('rooms');
+      let option = Array.from(select.options).find((item) => item.value === id);
+
+      if (!option) {
+        option = document.createElement('option');
+        option.value = id;
+        select.append(option);
+      }
+
+      option.textContent = `${name} (${playerCount}/${maxPlayers})`;
+    }
+
+    socket.on('lobby:room-occupancy', updateRoomOption);
     el('create').onclick = action(async () => {
       const room = await send('room:create', {
         name: el('name').value,
